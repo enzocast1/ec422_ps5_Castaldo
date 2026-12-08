@@ -414,10 +414,19 @@ score <- function(fc) {
 }
 score(rec_fc_3)
 score(rec_fc_12)
-# 4.3a ANSWER:
-#
-# 4.3b ANSWER:
-#
+# 4.3a ANSWER: (tables above in script output)
+# At h = 3 the unemployment change works best (Brier 0.0819, AUC 0.884); at
+# h = 12 the term spread works best (Brier 0.0843, AUC 0.815). Neither beats
+# the benchmark's Brier score at both horizons: the term spread loses at
+# h = 3 and the unemployment change loses at h = 12. Rising unemployment
+# means a recession is already starting, so it only helps short-run. An
+# inverted yield curve signals tight policy that takes about a year to slow
+# the economy, so it helps long-run.
+
+# 4.3b ANSWER: The forest is worse than the logit with both predictors at
+# both horizons, and worse than the benchmark at h = 12. With only about 10
+# recessions in the sample, a flexible model has too few examples to learn
+# from and overfits. The logit's simple S-shape needs far less data.
 
 # ---- 4.4 A closer look at the short horizon ----
 # 4.4a
@@ -428,8 +437,13 @@ rec_fc_3 |>
   labs(title = "Probability of Recession in Three Months, Logit with Unemployment Change",
        x = "Month being forecast", y = "Probability") +
   theme_minimal()
-# 4.4a ANSWER:
-#
+# 4.4a ANSWER: The forecast mostly rises once a recession is already under
+# way, or even after it ends (e.g., 1991, 2001, and 2020 spike after the
+# shaded months). It gives little warning before recessions begin and stays
+# around 0.05-0.20 beforehand. For a policymaker this means the forecast
+# confirms a recession rather than predicting one, so by the time it signals,
+# it's too late to act preventively. A policymaker would need a longer-lead
+# indicator, like the term spread, to get ahead of recessions.
 
 # 4.4b
 roc_3 <- roc(rec_fc_3$y, rec_fc_3$logit_unemp, quiet = TRUE)
@@ -441,14 +455,27 @@ rec_fc_3 |>
   summarise(months = n(),
             avg_forecast = mean(logit_unemp),
             share_recession = mean(y))
-# 4.4b ANSWER:
-#
-
+# 4.4b ANSWER: The ROC curve bows well above the 45-degree line (AUC 0.88),
+# so the forecasts rank recession months well. Calibration is mixed:
+#   (0, 0.1]:   avg forecast 0.069 vs actual 0.004 -> too high
+#   (0.1, 0.2]: 0.134 vs 0.118 -> about right
+#   (0.2, 0.4]: 0.278 vs 0.447 -> too low
+#   (0.4, 1]:   0.609 vs 0.417 -> too high
+# So the forecasts are not well calibrated. They are too high in the lowest
+# and highest groups and too low in the 0.2-0.4 group; only the 0.1-0.2
+# group is close.
 # 4.4c
 rec_fc_3 |>
   summarise(TPR = mean(logit_unemp[y == 1] > 0.25),
             FPR = mean(logit_unemp[y == 0] > 0.25))
-# 4.4c ANSWER:
-#
+# 4.4c ANSWER: TPR = 0.491: of the months that were actually followed by a
+# recession three months later, the rule correctly warned about 49% of
+# them, so the manufacturer would miss about half. FPR = 0.058: of the
+# months not followed by a recession, the rule gave a false alarm about 6%
+# of the time and the manufacturer would cut production for nothing. If a
+# missed recession is much more costly than a false alarm, the manufacturer
+# should LOWER the threshold. That catches more recessions (higher TPR) at
+# the cost of more false alarms (higher FPR), which is worth it when misses
+# are expensive.
 
 # >>> COMMIT: "Part 4 recession forecasts"
